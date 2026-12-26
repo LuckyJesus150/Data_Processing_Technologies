@@ -15,9 +15,58 @@ use yii\mail\MailerInterface;
 use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
+use app\models\EntryForm;
+use app\models\CommentForm;
+use app\models\CommentStorage;
+
 
 class SiteController extends Controller
 {
+    public function actionEntry()
+    {
+        $model = new EntryForm();
+
+        if ($model->load(Yii::$app->request->post()) && $model->validate()) {
+            return $this->render('entry-confirm', ['model' => $model]);
+        }
+
+        return $this->render('entry', ['model' => $model]);
+    }
+
+    public function actionComment()
+    {
+        $storage = new CommentStorage();
+        $post = $storage->getPost();
+        $postId = (int)($post['id'] ?? 1);
+
+        $model = new CommentForm();
+        $saveError = null;
+
+        if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post()) && $model->validate()) {
+            $moderation = $model->moderateText();
+            $ratingCategory = $model->getRatingCategory();
+            $saved = $storage->saveComment($postId, $model, $moderation['status']);
+
+            if ($saved !== null) {
+                return $this->render('comment-result', [
+                    'post' => $post,
+                    'record' => $saved['record'],
+                    'ratingCategory' => $ratingCategory,
+                    'averageRating' => $saved['average_rating'],
+                    'moderation' => $moderation,
+                ]);
+            }
+
+            $saveError = 'Не вдалося зберегти відгук у файл data/comments.json. Перевірте права доступу на запис.';
+        }
+
+        return $this->render('comment', [
+            'post' => $post,
+            'model' => $model,
+            'saveError' => $saveError,
+        ]);
+    }
+
     public function __construct(
         $id,
         $module,
