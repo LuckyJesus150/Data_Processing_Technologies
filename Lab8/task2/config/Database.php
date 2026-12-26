@@ -8,12 +8,12 @@ class Database
     {
         if (self::$connection === null) {
             $dbPath = __DIR__ . '/../database.sqlite';
-            $pdo = new PDO('sqlite:' . $dbPath);
+            $pdo = new Pdo\Sqlite('sqlite:' . $dbPath);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
             $pdo->exec('PRAGMA foreign_keys = ON;');
 
-            $pdo->sqliteCreateFunction('lower_utf8', static function (?string $value): string {
+            $pdo->createFunction('lower_utf8', static function (?string $value): string {
                 $str = (string)$value;
                 return function_exists('mb_strtolower') ? mb_strtolower($str, 'UTF-8') : strtolower($str);
             }, 1);
